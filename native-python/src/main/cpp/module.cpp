@@ -174,7 +174,11 @@ static PyObject* ImageSource_steal(PImageSource* imsrc, PyObject* args)
     kmat->decrement();
     return NULL;
   }
-  Py_INCREF(ret->npArray);
+  // NOTE: convertMatToNumPyArray returns a NEW reference which this wrapper now
+  // owns (stored in ret->npArray and released with a single Py_DECREF in
+  // KogMatWithResults_Dealloc). Do NOT Py_INCREF it here: the extra reference
+  // was never paired with a release, so one PyArrayObject header leaked per
+  // frame handed to the embedded python workers.
 
   ret->kmat = kmat;
   log(TRACE, "Returning KogMatWithResults (refcnt:%d) (%ld with kmat %ld, np %ld:%d)",
